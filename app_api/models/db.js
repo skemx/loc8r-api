@@ -51,3 +51,4 @@ process.on('SIGTERM', () => {
 
 // Location 스키마와 모델 등록
 require('./locations');
+require('./users');

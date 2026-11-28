@@ -1,11 +1,11 @@
 var request = require('request');
 
 const apiOptions = {
-  server: `http://127.0.0.1:${process.env.PORT || 3000}`
+  server: 'http://localhost:3000'
 };
 
 if (process.env.NODE_ENV === 'production') {
-  apiOptions.server = process.env.RENDER_EXTERNAL_URL || apiOptions.server;
+  apiOptions.server = 'https://loc8r-api-ttzt.onrender.com';
 }
 
 const homelist = (req, res) => {

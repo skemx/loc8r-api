@@ -1,5 +1,21 @@
 const mongoose = require('mongoose');
 const Loc = mongoose.model('Location');
+const User = mongoose.model('User');
+
+const getAuthor = async (req, res, callback) => {
+  if (req.auth && req.auth.email) {
+    try {
+      const user = await User.findOne({ email: req.auth.email }).exec();
+      if (!user) {
+        return res.status(404).json({ message: 'User not found' });
+      }
+      return callback(req, res, user.name);
+    } catch (err) {
+      return res.status(404).json(err);
+    }
+  }
+  return res.status(404).json({ message: 'User not found' });
+};
 
 
 const doSetAverageRating = async (location) => {
@@ -41,7 +57,7 @@ const updateAverageRating = async (locationid) => {
 };
 
 
-const doAddReview = async (req, res, location) => {
+const doAddReview = async (req, res, location, author) => {
   if (!location) {
     return res
       .status(404)
@@ -51,7 +67,6 @@ const doAddReview = async (req, res, location) => {
   }
 
   const {
-    author,
     rating,
     reviewText
   } = req.body;
@@ -85,39 +100,41 @@ const doAddReview = async (req, res, location) => {
 };
 
 
-const reviewsCreate = async (req, res) => {
-  const locationid = req.params.locationid;
-
-  if (!locationid) {
-    return res
-      .status(404)
-      .json({
-        message: 'Location not found'
-      });
-  }
-
-  try {
-    const location = await Loc
-      .findById(locationid)
-      .select('reviews')
-      .exec();
-
-    if (!location) {
+const reviewsCreate = (req, res) => {
+  return getAuthor(req, res, async (req, res, userName) => {
+    const locationid = req.params.locationid;
+  
+    if (!locationid) {
       return res
         .status(404)
         .json({
           message: 'Location not found'
         });
     }
-
-    return doAddReview(req, res, location);
-
-  } catch (err) {
-
-    return res
-      .status(400)
-      .json(err);
-  }
+  
+    try {
+      const location = await Loc
+        .findById(locationid)
+        .select('reviews')
+        .exec();
+  
+      if (!location) {
+        return res
+          .status(404)
+          .json({
+            message: 'Location not found'
+          });
+      }
+  
+      return doAddReview(req, res, location, userName);
+  
+    } catch (err) {
+  
+      return res
+        .status(400)
+        .json(err);
+    }
+  });
 };
 
 
